@@ -1,0 +1,6 @@
+{
+  "name": "TøølkiT",
+  "description": "Precision multi-instrument Android toolkit featuring offline unit converter, 5-style compass, dual-axis level, ruler, protractor, vibometer, magnetometer, GPS altimeter and path tracker, heart rate monitor, decibel meter, and illuminometer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

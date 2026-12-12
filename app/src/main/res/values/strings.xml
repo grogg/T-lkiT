@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">TøølkiT</string>
+    <string name="home_subtitle">PRECISION INSTRUMENT SUITE</string>
+    <string name="back_cd">Navigate back</string>
+    <string name="permission_camera_rationale">Camera access enables live optical alignment for the protractor and fingertip pulse detection for the heart rate monitor.</string>
+    <string name="permission_location_rationale">Location access enables GPS altitude measurements, true north magnetic declination, and path tracking.</string>
+    <string name="permission_audio_rationale">Microphone access enables real-time sound level analysis in decibels (dB SPL).</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="sensor_unavailable_title">Hardware Sensor Unavailable</string>
+</resources>
