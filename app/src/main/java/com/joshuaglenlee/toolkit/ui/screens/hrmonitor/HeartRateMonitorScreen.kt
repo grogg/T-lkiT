@@ -4,13 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.Camera
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,12 +37,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,24 +52,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.joshuaglenlee.toolkit.R
 import com.joshuaglenlee.toolkit.data.repository.ToolKitRepository
+import com.joshuaglenlee.toolkit.ui.components.Camera2Preview
 import com.joshuaglenlee.toolkit.ui.components.InstrumentCard
 import com.joshuaglenlee.toolkit.ui.components.MetricStatTile
 import com.joshuaglenlee.toolkit.ui.components.PermissionRequestCard
 import com.joshuaglenlee.toolkit.ui.components.SparklineGraph
 import com.joshuaglenlee.toolkit.ui.components.ToolInstrumentScaffold
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 enum class HrMode(val label: String) {
@@ -95,7 +87,7 @@ fun HeartRateMonitorScreen(
         factory = viewModelFactory { initializer { HeartRateViewModel(repository) } }
     )
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     val logs by vm.logs.collectAsStateWithLifecycle()
 
     var mode by remember { mutableStateOf(HrMode.TAP_PULSE) }
@@ -152,20 +144,6 @@ fun HeartRateMonitorScreen(
                         onRequestPermission = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) }
                     )
                 } else {
-                    val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
-                    var activeCamera by remember { mutableStateOf<Camera?>(null) }
-
-                    DisposableEffect(lifecycleOwner) {
-                        onDispose {
-                            try {
-                                activeCamera?.cameraControl?.enableTorch(false)
-                                ProcessCameraProvider.getInstance(context).get().unbindAll()
-                            } catch (_: Exception) {
-                            }
-                            cameraExecutor.shutdown()
-                        }
-                    }
-
                     InstrumentCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -177,67 +155,37 @@ fun HeartRateMonitorScreen(
                                     .size(110.dp)
                                     .clip(CircleShape)
                             ) {
-                                AndroidView(
-                                    factory = { ctx ->
-                                        val previewView = PreviewView(ctx)
-                                        val providerFuture = ProcessCameraProvider.getInstance(ctx)
-                                        var lastUiUpdateMs = 0L
-                                        providerFuture.addListener({
-                                            val provider = providerFuture.get()
-                                            val preview = Preview.Builder().build().also {
-                                                it.surfaceProvider = previewView.surfaceProvider
-                                            }
-                                            val analyzer = ImageAnalysis.Builder()
-                                                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                                                .build()
-                                                .also { analysis ->
-                                                    analysis.setAnalyzer(cameraExecutor) { imageProxy ->
-                                                        val redScore = extractRedChannelSignal(imageProxy)
-                                                        val now = System.currentTimeMillis()
-                                                        imageProxy.close()
-                                                        previewView.post {
-                                                            if (redScore < 135.0) {
-                                                                statusMessage = "Cover rear camera + flash gently with fingertip"
-                                                            } else {
-                                                                statusMessage = "Detecting pulse waveform..."
-                                                                if (ppgSamples.size >= 180) ppgSamples.removeFirst()
-                                                                ppgSamples.addLast(now to redScore)
+                                val lastUiUpdateRef = remember { LongArray(1) }
+                                Camera2Preview(
+                                    modifier = Modifier.fillMaxSize(),
+                                    enableTorch = true,
+                                    onRedSignalSampled = { redScore, now ->
+                                        scope.launch {
+                                            if (redScore < 135.0) {
+                                                statusMessage = "Cover rear camera + flash gently with fingertip"
+                                            } else {
+                                                statusMessage = "Detecting pulse waveform..."
+                                                if (ppgSamples.size >= 180) ppgSamples.removeFirst()
+                                                ppgSamples.addLast(now to redScore)
 
-                                                                var sum = 0.0
-                                                                for (sample in ppgSamples) sum += sample.second
-                                                                val mean = sum / ppgSamples.size
-                                                                val ac = (redScore - mean).toFloat()
+                                                var sum = 0.0
+                                                for (sample in ppgSamples) sum += sample.second
+                                                val mean = sum / ppgSamples.size
+                                                val ac = (redScore - mean).toFloat()
 
-                                                                if (ppgWaveBuf.size >= 70) ppgWaveBuf.removeFirst()
-                                                                ppgWaveBuf.addLast(ac)
+                                                if (ppgWaveBuf.size >= 70) ppgWaveBuf.removeFirst()
+                                                ppgWaveBuf.addLast(ac)
 
-                                                                if (now - lastUiUpdateMs >= 45L) {
-                                                                    lastUiUpdateMs = now
-                                                                    ppgWave = ppgWaveBuf.toList()
-                                                                    computePpgBpm(ppgSamples)?.let { bpm ->
-                                                                        activeBpm = bpm
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
+                                                if (now - lastUiUpdateRef[0] >= 45L) {
+                                                    lastUiUpdateRef[0] = now
+                                                    ppgWave = ppgWaveBuf.toList()
+                                                    computePpgBpm(ppgSamples)?.let { bpm ->
+                                                        activeBpm = bpm
                                                     }
                                                 }
-                                            try {
-                                                provider.unbindAll()
-                                                val camera = provider.bindToLifecycle(
-                                                    lifecycleOwner,
-                                                    CameraSelector.DEFAULT_BACK_CAMERA,
-                                                    preview,
-                                                    analyzer
-                                                )
-                                                activeCamera = camera
-                                                camera.cameraControl.enableTorch(true)
-                                            } catch (_: Exception) {
                                             }
-                                        }, ContextCompat.getMainExecutor(ctx))
-                                        previewView
-                                    },
-                                    modifier = Modifier.fillMaxSize()
+                                        }
+                                    }
                                 )
                             }
 
@@ -404,9 +352,27 @@ fun HeartRateMonitorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        MetricStatTile("Min", "$minBpm", "BPM", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                        MetricStatTile("Avg", "$avgBpm", "BPM", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                        MetricStatTile("Max", "$maxBpm", "BPM", MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
+                        MetricStatTile(
+                            label = "Min",
+                            value = "$minBpm",
+                            modifier = Modifier.weight(1f),
+                            unit = "BPM",
+                            accent = MaterialTheme.colorScheme.tertiary
+                        )
+                        MetricStatTile(
+                            label = "Avg",
+                            value = "$avgBpm",
+                            modifier = Modifier.weight(1f),
+                            unit = "BPM",
+                            accent = MaterialTheme.colorScheme.primary
+                        )
+                        MetricStatTile(
+                            label = "Max",
+                            value = "$maxBpm",
+                            modifier = Modifier.weight(1f),
+                            unit = "BPM",
+                            accent = MaterialTheme.colorScheme.secondary
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     InstrumentCard(modifier = Modifier.fillMaxWidth()) {
@@ -517,53 +483,40 @@ private fun SaveHeartRateLogCard(
     }
 }
 
-private fun extractRedChannelSignal(image: ImageProxy): Double {
-    val crPlane = image.planes.getOrNull(2) ?: return 0.0
-    val buf = crPlane.buffer
-    val len = buf.remaining()
-    if (len == 0) return 0.0
-    var sum = 0L
-    var samples = 0
-    val step = (len / 256).coerceAtLeast(1)
-    var i = 0
-    while (i < len) {
-        sum += (buf.get(i).toInt() and 0xFF)
-        samples++
-        i += step
-    }
-    return if (samples > 0) sum.toDouble() / samples else 0.0
-}
-
 private fun computePpgBpm(samples: List<Pair<Long, Double>>): Int? {
-    if (samples.size < 45) return null
-    val durationMs = samples.last().first - samples.first().first
+    val size = samples.size
+    if (size < 45) return null
+    val durationMs = samples[size - 1].first - samples[0].first
     if (durationMs < 3500L) return null
 
-    val values = samples.map { it.second }
     val window = 12
-    val detrended = DoubleArray(values.size) { idx ->
+    val lastIdx = size - 1
+    val detrended = DoubleArray(size) { idx ->
         val start = (idx - window).coerceAtLeast(0)
-        val end = (idx + window).coerceAtMost(values.lastIndex)
+        val end = (idx + window).coerceAtMost(lastIdx)
         var sum = 0.0
-        for (j in start..end) sum += values[j]
-        values[idx] - (sum / (end - start + 1))
+        for (j in start..end) sum += samples[j].second
+        samples[idx].second - (sum / (end - start + 1))
     }
 
-    val peakTimes = mutableListOf<Long>()
     var lastPeakMs = 0L
-    for (i in 2 until detrended.size - 2) {
+    var peakCount = 0
+    var intervalSum = 0.0
+    for (i in 2 until size - 2) {
         val cur = detrended[i]
         if (cur > 0.05 && cur > detrended[i - 1] && cur > detrended[i + 1]) {
             val t = samples[i].first
             if (t - lastPeakMs >= 320L) {
-                peakTimes.add(t)
+                if (peakCount > 0) {
+                    intervalSum += (t - lastPeakMs).toDouble()
+                }
                 lastPeakMs = t
+                peakCount++
             }
         }
     }
-    if (peakTimes.size < 3) return null
-    val intervals = peakTimes.zipWithNext { a, b -> (b - a).toDouble() }
-    val avgInterval = intervals.average()
+    if (peakCount < 3) return null
+    val avgInterval = intervalSum / (peakCount - 1)
     if (avgInterval <= 0.0) return null
     val bpm = (60000.0 / avgInterval).roundToInt()
     return if (bpm in 40..200) bpm else null

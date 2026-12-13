@@ -36,7 +36,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -67,10 +67,10 @@ fun RulerScreen(
     repository: ToolKitRepository,
     onNavigateBack: () -> Unit
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val metrics = context.resources.displayMetrics
-    val scaleFactor by repository.rulerScaleFactor.collectAsState(initial = 1.0f)
+    val metrics = LocalResources.current.displayMetrics
+    val savedScaleFactor by repository.rulerScaleFactor.collectAsState(initial = 1.0f)
+    var scaleFactor by remember(savedScaleFactor) { mutableFloatStateOf(savedScaleFactor) }
 
     val pxPerMmY = (metrics.ydpi / 25.4f) * scaleFactor
     val pxPerMmX = (metrics.xdpi / 25.4f) * scaleFactor
@@ -132,9 +132,9 @@ fun RulerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MetricStatTile("Millimeters", String.format(Locale.US, "%.1f", mm), "mm", primaryColor, Modifier.weight(1f))
-                    MetricStatTile("Centimeters", String.format(Locale.US, "%.2f", mm / 10f), "cm", secondaryColor, Modifier.weight(1f))
-                    MetricStatTile("Inches", String.format(Locale.US, "%.3f", mm / 25.4f), "in", tertiaryColor, Modifier.weight(1f))
+                    MetricStatTile(label = "Millimeters", value = String.format(Locale.US, "%.1f", mm), modifier = Modifier.weight(1f), unit = "mm", accent = primaryColor)
+                    MetricStatTile(label = "Centimeters", value = String.format(Locale.US, "%.2f", mm / 10f), modifier = Modifier.weight(1f), unit = "cm", accent = secondaryColor)
+                    MetricStatTile(label = "Inches", value = String.format(Locale.US, "%.3f", mm / 25.4f), modifier = Modifier.weight(1f), unit = "in", accent = tertiaryColor)
                 }
             }
             RulerMode.CALIPER -> {
@@ -143,9 +143,9 @@ fun RulerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MetricStatTile("Span (mm)", String.format(Locale.US, "%.1f", mm), "mm", primaryColor, Modifier.weight(1f))
-                    MetricStatTile("Span (cm)", String.format(Locale.US, "%.2f", mm / 10f), "cm", secondaryColor, Modifier.weight(1f))
-                    MetricStatTile("Span (in)", String.format(Locale.US, "%.3f", mm / 25.4f), "in", tertiaryColor, Modifier.weight(1f))
+                    MetricStatTile(label = "Span (mm)", value = String.format(Locale.US, "%.1f", mm), modifier = Modifier.weight(1f), unit = "mm", accent = primaryColor)
+                    MetricStatTile(label = "Span (cm)", value = String.format(Locale.US, "%.2f", mm / 10f), modifier = Modifier.weight(1f), unit = "cm", accent = secondaryColor)
+                    MetricStatTile(label = "Span (in)", value = String.format(Locale.US, "%.3f", mm / 25.4f), modifier = Modifier.weight(1f), unit = "in", accent = tertiaryColor)
                 }
             }
             RulerMode.AREA -> {
@@ -157,9 +157,9 @@ fun RulerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MetricStatTile("W × H", String.format(Locale.US, "%.0f×%.0f", wMm, hMm), "mm", primaryColor, Modifier.weight(1f))
-                    MetricStatTile("Diagonal", String.format(Locale.US, "%.1f", diagMm), "mm", secondaryColor, Modifier.weight(1f))
-                    MetricStatTile("Area", String.format(Locale.US, "%.1f", areaCm2), "cm²", tertiaryColor, Modifier.weight(1f))
+                    MetricStatTile(label = "W × H", value = String.format(Locale.US, "%.0f×%.0f", wMm, hMm), modifier = Modifier.weight(1f), unit = "mm", accent = primaryColor)
+                    MetricStatTile(label = "Diagonal", value = String.format(Locale.US, "%.1f", diagMm), modifier = Modifier.weight(1f), unit = "mm", accent = secondaryColor)
+                    MetricStatTile(label = "Area", value = String.format(Locale.US, "%.1f", areaCm2), modifier = Modifier.weight(1f), unit = "cm²", accent = tertiaryColor)
                 }
             }
             RulerMode.CIRCLE -> {
@@ -169,9 +169,9 @@ fun RulerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MetricStatTile("Diameter", String.format(Locale.US, "%.1f", diaMm), "mm", primaryColor, Modifier.weight(1f))
-                    MetricStatTile("Radius", String.format(Locale.US, "%.1f", diaMm / 2f), "mm", secondaryColor, Modifier.weight(1f))
-                    MetricStatTile("Diameter", String.format(Locale.US, "%.3f", diaMm / 25.4f), "in", tertiaryColor, Modifier.weight(1f))
+                    MetricStatTile(label = "Diameter", value = String.format(Locale.US, "%.1f", diaMm), modifier = Modifier.weight(1f), unit = "mm", accent = primaryColor)
+                    MetricStatTile(label = "Radius", value = String.format(Locale.US, "%.1f", diaMm / 2f), modifier = Modifier.weight(1f), unit = "mm", accent = secondaryColor)
+                    MetricStatTile(label = "Diameter", value = String.format(Locale.US, "%.3f", diaMm / 25.4f), modifier = Modifier.weight(1f), unit = "in", accent = tertiaryColor)
                 }
             }
         }
@@ -346,7 +346,8 @@ fun RulerScreen(
                     )
                     Slider(
                         value = scaleFactor,
-                        onValueChange = { next -> scope.launch { repository.setRulerScaleFactor(next) } },
+                        onValueChange = { scaleFactor = it },
+                        onValueChangeFinished = { scope.launch { repository.setRulerScaleFactor(scaleFactor) } },
                         valueRange = 0.80f..1.20f
                     )
                     val barWidthDp = ((50f * pxPerMmX) / metrics.density)
@@ -374,7 +375,10 @@ fun RulerScreen(
                 TextButton(onClick = { showCalibrationDialog = false }) { Text("Done") }
             },
             dismissButton = {
-                TextButton(onClick = { scope.launch { repository.setRulerScaleFactor(1.0f) } }) {
+                TextButton(onClick = {
+                    scaleFactor = 1.0f
+                    scope.launch { repository.setRulerScaleFactor(1.0f) }
+                }) {
                     Text("Reset 100%")
                 }
             }

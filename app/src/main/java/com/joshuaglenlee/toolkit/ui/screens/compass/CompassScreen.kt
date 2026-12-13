@@ -228,6 +228,7 @@ fun CompassScreen(
                 var delta = normalized - magneticAzimuth
                 if (delta > 180f) delta -= 360f
                 if (delta < -180f) delta += 360f
+                if (abs(delta) < 0.05f) return
                 magneticAzimuth = ((magneticAzimuth + delta * 0.2f) % 360f + 360f) % 360f
             }
 
@@ -567,7 +568,7 @@ private fun DrawScope.drawStyledCompass(
             val diagLen = radius * 0.36f
             val starW = 5.dp.toPx()
             val starColor = palette.secondaryAccent.copy(alpha = 0.5f)
-            for (angle in listOf(45f, 135f, 225f, 315f)) {
+            for (angle in DIAG_STAR_ANGLES) {
                 rotate(angle, center) {
                     reusablePath.reset()
                     reusablePath.moveTo(cx, cy - diagLen)
@@ -594,8 +595,10 @@ private fun DrawScope.drawStyledCompass(
     drawCircle(color = palette.bezelColor, radius = 6.dp.toPx(), center = center)
 }
 
+private val DIAG_STAR_ANGLES = floatArrayOf(45f, 135f, 225f, 315f)
+private val CARDINAL_DIRS = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+
 private fun cardinalLabel(deg: Float): String {
-    val dirs = listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
     val idx = (((deg + 11.25f) % 360f) / 22.5f).toInt().coerceIn(0, 15)
-    return dirs[idx]
+    return CARDINAL_DIRS[idx]
 }

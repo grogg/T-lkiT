@@ -62,7 +62,7 @@ fun ToolInstrumentScaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 navigationIcon = {
@@ -142,9 +142,9 @@ fun InstrumentCard(
 fun MetricStatTile(
     label: String,
     value: String,
+    modifier: Modifier = Modifier,
     unit: String = "",
-    accent: Color = MaterialTheme.colorScheme.primary,
-    modifier: Modifier = Modifier
+    accent: Color = MaterialTheme.colorScheme.primary
 ) {
     Surface(
         modifier = modifier,
@@ -191,9 +191,9 @@ fun PermissionRequestCard(
     icon: ImageVector,
     title: String,
     description: String,
-    buttonLabel: String = stringResource(R.string.grant_permission),
     onRequestPermission: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    buttonLabel: String = stringResource(R.string.grant_permission)
 ) {
     InstrumentCard(
         modifier = modifier.fillMaxWidth(),
@@ -265,7 +265,7 @@ fun SensorUnavailableCard(
                 modifier = Modifier.size(36.dp)
             )
             Text(
-                text = "$sensorName Unavailable",
+                text = "$sensorName — ${stringResource(R.string.sensor_unavailable_title)}",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center
             )
@@ -312,13 +312,14 @@ fun SparklineGraph(
         }
 
         val span = (maxValue - minValue).coerceAtLeast(0.0001f)
-        series.forEach { (values, color) ->
+        for (seriesIdx in series.indices) {
+            val (values, color) = series[seriesIdx]
             if (values.size >= 2) {
                 reusablePath.reset()
                 val stepX = w / (values.size - 1).coerceAtLeast(1)
-                values.forEachIndexed { idx, v ->
+                for (idx in values.indices) {
                     val x = idx * stepX
-                    val norm = ((v - minValue) / span).coerceIn(0f, 1f)
+                    val norm = ((values[idx] - minValue) / span).coerceIn(0f, 1f)
                     val y = h - norm * h
                     if (idx == 0) reusablePath.moveTo(x, y) else reusablePath.lineTo(x, y)
                 }

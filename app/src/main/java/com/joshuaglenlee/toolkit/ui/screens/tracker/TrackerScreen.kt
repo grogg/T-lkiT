@@ -465,10 +465,17 @@ fun RoutePathCanvas(
             if (points.isEmpty()) return@Canvas
 
             val pad = 24.dp.toPx()
-            val minLat = points.minOf { it.lat }
-            val maxLat = points.maxOf { it.lat }
-            val minLon = points.minOf { it.lon }
-            val maxLon = points.maxOf { it.lon }
+            var minLat = Double.POSITIVE_INFINITY
+            var maxLat = Double.NEGATIVE_INFINITY
+            var minLon = Double.POSITIVE_INFINITY
+            var maxLon = Double.NEGATIVE_INFINITY
+            for (i in points.indices) {
+                val pt = points[i]
+                if (pt.lat < minLat) minLat = pt.lat
+                if (pt.lat > maxLat) maxLat = pt.lat
+                if (pt.lon < minLon) minLon = pt.lon
+                if (pt.lon > maxLon) maxLon = pt.lon
+            }
             val latSpan = (maxLat - minLat).coerceAtLeast(1e-5)
             val lonSpan = (maxLon - minLon).coerceAtLeast(1e-5)
 

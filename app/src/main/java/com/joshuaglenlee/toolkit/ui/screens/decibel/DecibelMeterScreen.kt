@@ -25,6 +25,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +70,12 @@ fun DecibelMeterScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val offsetDb by repository.decibelOffsetDb.collectAsState(initial = 0f)
+    val storedOffsetDb by repository.decibelOffsetDb.collectAsState(initial = 0f)
+    var sliderOffsetDb by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(storedOffsetDb) {
+        sliderOffsetDb = storedOffsetDb
+    }
+    val liveOffsetDb by rememberUpdatedState(sliderOffsetDb)
 
     var hasAudioPermission by remember {
         mutableStateOf(
@@ -88,7 +95,7 @@ fun DecibelMeterScreen(
     var history by remember { mutableStateOf(historyBuf.toList()) }
 
     @SuppressLint("MissingPermission")
-    DisposableEffect(hasAudioPermission, offsetDb) {
+    DisposableEffect(hasAudioPermission) {
         if (!hasAudioPermission) {
             onDispose {}
         } else {
@@ -114,8 +121,9 @@ fun DecibelMeterScreen(
                         val buffer = ShortArray(minBuf)
                         var smoothed = 35f
                         var lastUiUpdateMs = 0L
-                        while (isActive) {
+                        while (isActive && recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                             val read = recorder.read(buffer, 0, buffer.size)
+                            if (read < 0) break
                             if (read > 0) {
                                 var sumSq = 0.0
                                 for (i in 0 until read) {
@@ -123,7 +131,7 @@ fun DecibelMeterScreen(
                                     sumSq += s * s
                                 }
                                 val rms = sqrt(sumSq / read).coerceAtLeast(1.0)
-                                val rawDb = (20.0 * log10(rms)).toFloat() + 10f + offsetDb
+                                val rawDb = (20.0 * log10(rms)).toFloat() + 10f + liveOffsetDb
                                 val clamped = rawDb.coerceIn(15f, 125f)
                                 smoothed = smoothed * 0.7f + clamped * 0.3f
                                 val now = System.currentTimeMillis()
@@ -256,9 +264,27 @@ fun DecibelMeterScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricStatTile("Min", if (sampleCount > 0) String.format(Locale.US, "%.1f", minDb) else "—", "dB", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                MetricStatTile("Avg", if (sampleCount > 0) String.format(Locale.US, "%.1f", avgDb) else "—", "dB", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                MetricStatTile("Max", if (sampleCount > 0) String.format(Locale.US, "%.1f", maxDb) else "—", "dB", MaterialTheme.colorScheme.error, Modifier.weight(1f))
+                MetricStatTile(
+                    label = "Min",
+                    value = if (sampleCount > 0) String.format(Locale.US, "%.1f", minDb) else "—",
+                    modifier = Modifier.weight(1f),
+                    unit = "dB",
+                    accent = MaterialTheme.colorScheme.tertiary
+                )
+                MetricStatTile(
+                    label = "Avg",
+                    value = if (sampleCount > 0) String.format(Locale.US, "%.1f", avgDb) else "—",
+                    modifier = Modifier.weight(1f),
+                    unit = "dB",
+                    accent = MaterialTheme.colorScheme.primary
+                )
+                MetricStatTile(
+                    label = "Max",
+                    value = if (sampleCount > 0) String.format(Locale.US, "%.1f", maxDb) else "—",
+                    modifier = Modifier.weight(1f),
+                    unit = "dB",
+                    accent = MaterialTheme.colorScheme.error
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -285,13 +311,14 @@ fun DecibelMeterScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = String.format(Locale.US, "Mic Calibration Offset: %+.1f dB", offsetDb),
+                        text = String.format(Locale.US, "Mic Calibration Offset: %+.1f dB", sliderOffsetDb),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Slider(
-                        value = offsetDb,
-                        onValueChange = { next -> scope.launch { repository.setDecibelOffsetDb(next) } },
+                        value = sliderOffsetDb,
+                        onValueChange = { sliderOffsetDb = it },
+                        onValueChangeFinished = { scope.launch { repository.setDecibelOffsetDb(sliderOffsetDb) } },
                         valueRange = -15f..15f
                     )
                 }

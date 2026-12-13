@@ -9,10 +9,6 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -56,10 +52,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.joshuaglenlee.toolkit.R
+import com.joshuaglenlee.toolkit.ui.components.Camera2Preview
 import com.joshuaglenlee.toolkit.ui.components.InstrumentCard
 import com.joshuaglenlee.toolkit.ui.components.MetricStatTile
 import com.joshuaglenlee.toolkit.ui.components.PermissionRequestCard
@@ -83,7 +78,6 @@ fun ProtractorScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     var mode by remember { mutableStateOf(ProtractorMode.SEMI) }
     var snapFiveDeg by remember { mutableStateOf(false) }
 
@@ -181,9 +175,9 @@ fun ProtractorScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MetricStatTile("Angle", String.format(Locale.US, "%.1f°", diffDeg), "", primaryColor, Modifier.weight(1f))
-            MetricStatTile("Complement", String.format(Locale.US, "%.1f°", supplementaryDeg), "", secondaryColor, Modifier.weight(1f))
-            MetricStatTile("Radians", String.format(Locale.US, "%.3f", rad), "rad", tertiaryColor, Modifier.weight(1f))
+            MetricStatTile(label = "Angle", value = String.format(Locale.US, "%.1f°", diffDeg), modifier = Modifier.weight(1f), accent = primaryColor)
+            MetricStatTile(label = "Complement", value = String.format(Locale.US, "%.1f°", supplementaryDeg), modifier = Modifier.weight(1f), accent = secondaryColor)
+            MetricStatTile(label = "Radians", value = String.format(Locale.US, "%.3f", rad), modifier = Modifier.weight(1f), unit = "rad", accent = tertiaryColor)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -207,8 +201,7 @@ fun ProtractorScreen(
                         .clip(MaterialTheme.shapes.small)
                 ) {
                     if (mode == ProtractorMode.CAMERA && hasCameraPermission) {
-                        ProtractorCameraPreview(
-                            lifecycleOwner = lifecycleOwner,
+                        Camera2Preview(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -343,41 +336,6 @@ fun ProtractorScreen(
             }
         }
     }
-}
-
-@Composable
-private fun ProtractorCameraPreview(
-    lifecycleOwner: androidx.lifecycle.LifecycleOwner,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val previewView = remember { PreviewView(context) }
-
-    DisposableEffect(lifecycleOwner) {
-        var boundProvider: ProcessCameraProvider? = null
-        val providerFuture = ProcessCameraProvider.getInstance(context)
-        val listener = Runnable {
-            try {
-                val provider = providerFuture.get()
-                boundProvider = provider
-                val preview = Preview.Builder().build().also {
-                    it.surfaceProvider = previewView.surfaceProvider
-                }
-                provider.unbindAll()
-                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
-            } catch (_: Exception) {
-            }
-        }
-        providerFuture.addListener(listener, ContextCompat.getMainExecutor(context))
-        onDispose {
-            try {
-                boundProvider?.unbindAll()
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    AndroidView(factory = { previewView }, modifier = modifier)
 }
 
 private fun pointerAngleDeg(x: Float, y: Float, cx: Float, cy: Float, clampSemi: Boolean): Float {

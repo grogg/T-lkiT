@@ -132,9 +132,9 @@ fun MagDetectorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricStatTile("X-Flux", String.format(Locale.US, "%.1f", bx), "µT", primaryColor, Modifier.weight(1f))
-                MetricStatTile("Y-Flux", String.format(Locale.US, "%.1f", by), "µT", secondaryColor, Modifier.weight(1f))
-                MetricStatTile("Z-Flux", String.format(Locale.US, "%.1f", bz), "µT", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+                MetricStatTile(label = "X-Flux", value = String.format(Locale.US, "%.1f", bx), modifier = Modifier.weight(1f), unit = "µT", accent = primaryColor)
+                MetricStatTile(label = "Y-Flux", value = String.format(Locale.US, "%.1f", by), modifier = Modifier.weight(1f), unit = "µT", accent = secondaryColor)
+                MetricStatTile(label = "Z-Flux", value = String.format(Locale.US, "%.1f", bz), modifier = Modifier.weight(1f), unit = "µT", accent = MaterialTheme.colorScheme.tertiary)
             }
 
             Spacer(Modifier.height(10.dp))

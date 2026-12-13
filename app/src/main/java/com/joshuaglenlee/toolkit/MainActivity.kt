@@ -53,7 +53,9 @@ fun ToolKitApp() {
     }
 
     val navController = rememberNavController()
-    val navigateBack: () -> Unit = { navController.popBackStack() }
+    val navigateBack: () -> Unit = remember(navController) {
+        { navController.popBackStack() }
+    }
 
     NavHost(
         navController = navController,

@@ -88,8 +88,10 @@ fun LevelScreen(
                         val az = event.values[2]
                         val horizontal = Math.toDegrees(atan2(ax.toDouble(), hypot(ay.toDouble(), az.toDouble()))).toFloat()
                         val vertical = Math.toDegrees(atan2(ay.toDouble(), hypot(ax.toDouble(), az.toDouble()))).toFloat()
-                        rawXDeg = rawXDeg * 0.8f + horizontal * 0.2f
-                        rawYDeg = rawYDeg * 0.8f + vertical * 0.2f
+                        val nextX = rawXDeg * 0.8f + horizontal * 0.2f
+                        val nextY = rawYDeg * 0.8f + vertical * 0.2f
+                        if (abs(nextX - rawXDeg) >= 0.02f) rawXDeg = nextX
+                        if (abs(nextY - rawYDeg) >= 0.02f) rawYDeg = nextY
                     }
                     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
                 }
@@ -135,14 +137,14 @@ fun LevelScreen(
                 MetricStatTile(
                     label = "Horizontal (X)",
                     value = String.format(Locale.US, "%+.1f°", xAngle),
-                    unit = String.format(Locale.US, "%.0f%%", abs(tan(Math.toRadians(xAngle.toDouble())) * 100)),
+                    unit = formatSlopePercent(xAngle),
                     accent = if (abs(xAngle) <= 0.6f) tertiaryColor else primaryColor,
                     modifier = Modifier.weight(1f)
                 )
                 MetricStatTile(
                     label = "Vertical (Y)",
                     value = String.format(Locale.US, "%+.1f°", yAngle),
-                    unit = String.format(Locale.US, "%.0f%%", abs(tan(Math.toRadians(yAngle.toDouble())) * 100)),
+                    unit = formatSlopePercent(yAngle),
                     accent = if (abs(yAngle) <= 0.6f) tertiaryColor else secondaryColor,
                     modifier = Modifier.weight(1f)
                 )
@@ -309,4 +311,11 @@ fun LevelScreen(
             }
         }
     }
+}
+
+private fun formatSlopePercent(angleDeg: Float): String {
+    val absAngle = abs(angleDeg)
+    if (absAngle >= 84.3f) return ">999%"
+    val pct = abs(tan(Math.toRadians(absAngle.toDouble())) * 100.0)
+    return String.format(Locale.US, "%.0f%%", pct)
 }

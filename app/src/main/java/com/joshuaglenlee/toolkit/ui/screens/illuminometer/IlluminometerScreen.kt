@@ -189,9 +189,27 @@ fun IlluminometerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricStatTile("Foot-Candles", String.format(Locale.US, "%.1f", footCandles), "fc", primaryColor, Modifier.weight(1f))
-                MetricStatTile("Exposure", String.format(Locale.US, "%.1f", ev100), "EV100", secondaryColor, Modifier.weight(1f))
-                MetricStatTile("Peak Lux", String.format(Locale.US, "%.0f", maxLux), "lx", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+                MetricStatTile(
+                    label = "Foot-Candles",
+                    value = String.format(Locale.US, "%.1f", footCandles),
+                    modifier = Modifier.weight(1f),
+                    unit = "fc",
+                    accent = primaryColor
+                )
+                MetricStatTile(
+                    label = "Exposure",
+                    value = String.format(Locale.US, "%.1f", ev100),
+                    modifier = Modifier.weight(1f),
+                    unit = "EV100",
+                    accent = secondaryColor
+                )
+                MetricStatTile(
+                    label = "Peak Lux",
+                    value = String.format(Locale.US, "%.0f", maxLux),
+                    modifier = Modifier.weight(1f),
+                    unit = "lx",
+                    accent = MaterialTheme.colorScheme.tertiary
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -200,8 +218,20 @@ fun IlluminometerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricStatTile("Min", if (minLux < Float.MAX_VALUE) String.format(Locale.US, "%.0f", minLux) else "—", "lx", primaryColor, Modifier.weight(1f))
-                MetricStatTile("Average", String.format(Locale.US, "%.0f", avgLux), "lx", secondaryColor, Modifier.weight(1f))
+                MetricStatTile(
+                    label = "Min",
+                    value = if (minLux < Float.MAX_VALUE) String.format(Locale.US, "%.0f", minLux) else "—",
+                    modifier = Modifier.weight(1f),
+                    unit = "lx",
+                    accent = primaryColor
+                )
+                MetricStatTile(
+                    label = "Average",
+                    value = String.format(Locale.US, "%.0f", avgLux),
+                    modifier = Modifier.weight(1f),
+                    unit = "lx",
+                    accent = secondaryColor
+                )
             }
 
             Spacer(Modifier.height(8.dp))

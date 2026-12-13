@@ -148,9 +148,9 @@ fun VibometerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricStatTile("X-Axis", String.format(Locale.US, "%+.2f", vx), "m/s²", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                MetricStatTile("Y-Axis", String.format(Locale.US, "%+.2f", vy), "m/s²", MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                MetricStatTile("Z-Axis", String.format(Locale.US, "%+.2f", vz), "m/s²", MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+                MetricStatTile(label = "X-Axis", value = String.format(Locale.US, "%+.2f", vx), modifier = Modifier.weight(1f), unit = "m/s²", accent = MaterialTheme.colorScheme.primary)
+                MetricStatTile(label = "Y-Axis", value = String.format(Locale.US, "%+.2f", vy), modifier = Modifier.weight(1f), unit = "m/s²", accent = MaterialTheme.colorScheme.secondary)
+                MetricStatTile(label = "Z-Axis", value = String.format(Locale.US, "%+.2f", vz), modifier = Modifier.weight(1f), unit = "m/s²", accent = MaterialTheme.colorScheme.tertiary)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -159,9 +159,9 @@ fun VibometerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricStatTile("Magnitude", String.format(Locale.US, "%.2f", currentMag), "m/s²", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                MetricStatTile("Peak", String.format(Locale.US, "%.2f", peakMag), "m/s²", MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-                MetricStatTile("MMI Scale", mmiLabel.substringBefore(" •"), mmiLabel.substringAfter("• "), MaterialTheme.colorScheme.tertiary, Modifier.weight(1.3f))
+                MetricStatTile(label = "Magnitude", value = String.format(Locale.US, "%.2f", currentMag), modifier = Modifier.weight(1f), unit = "m/s²", accent = MaterialTheme.colorScheme.primary)
+                MetricStatTile(label = "Peak", value = String.format(Locale.US, "%.2f", peakMag), modifier = Modifier.weight(1f), unit = "m/s²", accent = MaterialTheme.colorScheme.secondary)
+                MetricStatTile(label = "MMI Scale", value = mmiLabel.substringBefore(" •"), modifier = Modifier.weight(1.3f), unit = mmiLabel.substringAfter("• "), accent = MaterialTheme.colorScheme.tertiary)
             }
 
             Spacer(Modifier.height(10.dp))
