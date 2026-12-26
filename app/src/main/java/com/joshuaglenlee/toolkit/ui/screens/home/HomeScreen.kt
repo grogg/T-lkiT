@@ -63,9 +63,9 @@ fun HomeScreen(
     var selectedCategory by remember { mutableStateOf(ToolCategory.ALL) }
 
     val filteredTools = remember(searchQuery, selectedCategory) {
+        val q = searchQuery.trim().lowercase()
         AllToolDescriptors.filter { tool ->
             val catOk = selectedCategory == ToolCategory.ALL || tool.category == selectedCategory
-            val q = searchQuery.trim().lowercase()
             val queryOk = q.isEmpty() ||
                 tool.title.lowercase().contains(q) ||
                 tool.subtitle.lowercase().contains(q) ||

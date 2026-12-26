@@ -67,6 +67,7 @@ fun LevelScreen(
     var zeroYDeg by remember { mutableFloatStateOf(0f) }
     var isFrozen by remember { mutableStateOf(false) }
     var sensorAvailable by remember { mutableStateOf(true) }
+    var hasSensorSample by remember { mutableStateOf(false) }
     var wasLevelLocked by remember { mutableStateOf(false) }
 
     DisposableEffect(isFrozen) {
@@ -90,6 +91,7 @@ fun LevelScreen(
                         val vertical = Math.toDegrees(atan2(ay.toDouble(), hypot(ax.toDouble(), az.toDouble()))).toFloat()
                         val nextX = rawXDeg * 0.8f + horizontal * 0.2f
                         val nextY = rawYDeg * 0.8f + vertical * 0.2f
+                        if (!hasSensorSample) hasSensorSample = true
                         if (abs(nextX - rawXDeg) >= 0.02f) rawXDeg = nextX
                         if (abs(nextY - rawYDeg) >= 0.02f) rawYDeg = nextY
                     }
@@ -106,7 +108,8 @@ fun LevelScreen(
     val totalTilt = hypot(xAngle, yAngle)
     val isLevel = abs(xAngle) <= 0.6f && abs(yAngle) <= 0.6f
 
-    LaunchedEffect(isLevel) {
+    LaunchedEffect(hasSensorSample, isLevel) {
+        if (!hasSensorSample) return@LaunchedEffect
         if (isLevel && !wasLevelLocked) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         }

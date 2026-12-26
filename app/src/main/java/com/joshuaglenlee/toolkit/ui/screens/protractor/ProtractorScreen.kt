@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ExposureZero
@@ -105,7 +106,8 @@ fun ProtractorScreen(
             val listener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
                     val angle = Math.toDegrees(atan2(event.values[0].toDouble(), event.values[1].toDouble())).toFloat()
-                    rawTiltDeg = rawTiltDeg * 0.8f + angle * 0.2f
+                    val next = rawTiltDeg * 0.8f + angle * 0.2f
+                    if (abs(next - rawTiltDeg) >= 0.05f) rawTiltDeg = next
                 }
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
             }
@@ -328,7 +330,7 @@ fun ProtractorScreen(
                                 .padding(bottom = 8.dp)
                         ) {
                             Icon(Icons.Filled.ExposureZero, contentDescription = null)
-                            Spacer(Modifier.padding(4.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text("Zero Reference")
                         }
                     }

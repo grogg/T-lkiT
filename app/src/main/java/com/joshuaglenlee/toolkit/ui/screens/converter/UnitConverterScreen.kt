@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,12 +85,18 @@ fun UnitConverterScreen(
         }
     }
 
+    LaunchedEffect(selectedCategory, inputText, fromUnit, toUnit) {
+        copiedMessage = null
+    }
+
     val numericInput = inputText.toDoubleOrNull()
     val convertedValue = remember(numericInput, fromUnit, toUnit, selectedCategory) {
         if (numericInput == null) Double.NaN
         else UnitConverterCatalog.convert(numericInput, fromUnit, toUnit, selectedCategory)
     }
-    val formattedOutput = UnitConverterCatalog.formatResult(convertedValue)
+    val formattedOutput = remember(convertedValue) {
+        UnitConverterCatalog.formatResult(convertedValue)
+    }
 
     ToolInstrumentScaffold(
         title = "Unit Converter",
@@ -299,9 +306,11 @@ fun UnitConverterScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items(selectedCategory.units, key = { it.id }) { targetUnit ->
-                val value = if (numericInput == null) Double.NaN
-                else UnitConverterCatalog.convert(numericInput, fromUnit, targetUnit, selectedCategory)
-                val formatted = UnitConverterCatalog.formatResult(value)
+                val formatted = remember(numericInput, fromUnit, targetUnit, selectedCategory) {
+                    val value = if (numericInput == null) Double.NaN
+                    else UnitConverterCatalog.convert(numericInput, fromUnit, targetUnit, selectedCategory)
+                    UnitConverterCatalog.formatResult(value)
+                }
                 val isTarget = targetUnit.id == toUnit.id
                 Surface(
                     shape = MaterialTheme.shapes.small,

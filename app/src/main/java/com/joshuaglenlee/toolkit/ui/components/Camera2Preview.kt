@@ -347,7 +347,12 @@ private class Camera2SessionController(
                 matrix.postRotate(180f, centerX, centerY)
             }
         }
-        view.post { view.setTransform(matrix) }
+        view.post {
+            val released = synchronized(lock) { isReleased }
+            if (!released && view.isAttachedToWindow) {
+                view.setTransform(matrix)
+            }
+        }
     }
 
     fun closeCamera() {
